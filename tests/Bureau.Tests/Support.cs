@@ -67,6 +67,11 @@ public sealed class Fx : IDisposable
     public Microsoft.Extensions.Time.Testing.FakeTimeProvider Time { get; } = new(DateTimeOffset.UtcNow);
     public AlertOutbox Outbox => field ??= new AlertOutbox(Notifier, Hub, Opt, Log<AlertOutbox>(), Time);
     public AlertEngine Alerts => field ??= new AlertEngine(Hub, Notifier, Outbox, Monitor, Log<AlertEngine>(), Time);
+    /// <summary>Comandos de desligar recebidos pelo ThermalGuard (nada é executado de verdade).</summary>
+    public List<string> PowerOffs { get; } = [];
+    public ProcResult PowerOffResult { get; set; } = new(0, "", "");
+    public ThermalGuard Thermal => field ??= new ThermalGuard(Hub, Alerts, Outbox, Monitor, Log<ThermalGuard>(), Time,
+        reason => { lock (PowerOffs) PowerOffs.Add(reason); return Task.FromResult(PowerOffResult); }) { DeliveryWait = TimeSpan.Zero };
     public PiHoleModule PiHole => field ??= new PiHoleModule(Hub, Alerts, Monitor, Log<PiHoleModule>());
     public NetworkModule Network => field ??= new NetworkModule(Hub, PiHole, Alerts, Opt);
 

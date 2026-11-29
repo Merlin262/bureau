@@ -1,4 +1,4 @@
-import type { AlertEvent, AptState, BackupInfo, BlockState, HaState, JfState, MonitorState, OutboxEntry, ContainersState, DeviceInfo, History, HostInfo, Me, OkResponse, PiHoleState, ServiceInfo, SystemSnapshot, WolTarget } from './types'
+import type { AlertEvent, AptState, BackupInfo, BlockState, HaState, JfState, MonitorState, OutboxEntry, ContainersState, DeviceInfo, History, HostInfo, Me, OkResponse, PiHoleState, ServiceInfo, SystemSnapshot, ThermalState, WolTarget } from './types'
 import { sfx } from './sfx'
 import { openStream } from './sse'
 import { conn, isNative, tap } from './platform'
@@ -22,6 +22,8 @@ class Store {
   alerts = $state.raw<AlertEvent[]>([])
   /** Alertas ainda não entregues (o servidor tenta de novo com backoff). */
   outbox = $state.raw<OutboxEntry[]>([])
+  /** Desligamento automático por temperatura. */
+  thermal = $state.raw<ThermalState | null>(null)
   apt = $state.raw<AptState | null>(null)
   backups = $state.raw<BackupInfo[] | null>(null)
   homeassistant = $state.raw<HaState | null>(null)
@@ -82,6 +84,7 @@ const handlers: Record<string, (v: never) => void> = {
   blocks: (v: BlockState[]) => (store.blocks = v),
   wol: (v: WolTarget[]) => (store.wol = v),
   outbox: (v: OutboxEntry[]) => (store.outbox = v),
+  thermal: (v: ThermalState) => (store.thermal = v),
   alerts: (v: AlertEvent[]) => {
     // Alerta novo enquanto a interface está aberta → aviso na tela também.
     const fresh = v.filter((a) => a.ts > lastAlertTs)

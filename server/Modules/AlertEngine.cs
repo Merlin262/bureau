@@ -158,6 +158,33 @@ public sealed class AlertEngine
         }
     }
 
+    // ── Desligamento por temperatura (ThermalGuard) ──────
+    public const string ThermalShutdownTitle = "Desligando por temperatura";
+
+    /// <summary>Aviso crítico antes do desligamento automático (fica no histórico e vai para a outbox).</summary>
+    public void OnThermalShutdown(double tempC, int limit, int seconds)
+    {
+        lock (_lock)
+            Raise("thermal-shutdown", "temperature", "crit", ThermalShutdownTitle,
+                $"Processador a {tempC:0} °C, acima de {limit} °C por {seconds} s. O BUREAU está desligando o servidor para proteger o hardware.", "sistema");
+    }
+
+    public void OnThermalShutdownFailed(string error)
+    {
+        lock (_lock)
+            Raise("thermal-shutdown-fail", "temperature", "crit", "Falha ao desligar por temperatura",
+                $"O servidor continua ligado e quente: {error}", "sistema");
+    }
+
+    /// <summary>Primeira inicialização depois de um desligamento por temperatura.</summary>
+    public void OnThermalRecovered(ThermalEvent e)
+    {
+        var at = DateTimeOffset.FromUnixTimeMilliseconds(e.Ts).ToLocalTime();
+        lock (_lock)
+            Raise("thermal-recovered", "temperature", "warn", "Servidor religado após superaquecimento",
+                $"O BUREAU desligou o servidor em {at:dd/MM HH:mm} com o processador a {e.TempC:0} °C (limite {e.Limit} °C).", "sistema");
+    }
+
     // ── Discos (a cada 30 s) ─────────────────────────────
     public void OnHost(HostInfo h)
     {
