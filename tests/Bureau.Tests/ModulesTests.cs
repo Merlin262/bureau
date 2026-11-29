@@ -551,7 +551,7 @@ public class SystemMonitorTests
     public async Task Publica_amostras_host_e_historico()
     {
         using var fx = new Fx();
-        var mon = new SystemMonitor(fx.Hub, fx.Alerts, new MetricsStore(fx.Dir.Path), Fx.Log<SystemMonitor>());
+        var mon = new SystemMonitor(fx.Hub, fx.Alerts, fx.Thermal, new MetricsStore(fx.Dir.Path), Fx.Log<SystemMonitor>());
         await mon.StartAsync(TestContext.Current.CancellationToken);
         for (var i = 0; i < 40 && fx.Hub.Last("sys") is null; i++) await Task.Delay(100, TestContext.Current.CancellationToken);
         await Task.Delay(1200, TestContext.Current.CancellationToken); // 2ª amostra (CPU por diferença)

@@ -114,6 +114,7 @@ builder.Services.AddSingleton<Notifier>();
 builder.Services.AddSingleton<AlertOutbox>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<AlertOutbox>());
 builder.Services.AddSingleton<AlertEngine>();
+builder.Services.AddSingleton<ThermalGuard>();
 builder.Services.AddSingleton<UpdateModule>();
 builder.Services.AddSingleton<AptModule>();
 builder.Services.AddSingleton<BackupsModule>();

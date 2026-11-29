@@ -11,7 +11,7 @@ public class OutboxTests
 
     static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    static PushDevice WebDevice(string id, string endpoint)
+    internal static PushDevice WebDevice(string id, string endpoint)
     {
         var ua = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
         var q = ua.ExportParameters(false).Q;

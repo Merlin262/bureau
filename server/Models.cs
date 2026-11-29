@@ -86,6 +86,15 @@ public sealed record AccessEntry(long Ts, string Ip, string? Country, string Met
 public sealed record AlertEvent(long Ts, string Kind, string Level, string Title, string Body, string View);
 /// <summary>Alerta aguardando entrega, como a interface mostra (Sistema → Notificações).</summary>
 public sealed record OutboxEntry(string Title, string Level, int Attempts, long NextAttemptAt, string[] Failing);
+
+// ── Desligamento por temperatura ─────────────────────────
+/// <summary>Último desligamento automático por temperatura (DataDir/thermal-shutdown.json).</summary>
+/// <param name="Notified">O aviso "religado após superaquecimento" já foi dado.</param>
+/// <param name="Error">Preenchido quando o comando de desligar falhou.</param>
+public sealed record ThermalEvent(long Ts, double TempC, int Limit, int Seconds, bool Notified, string? Error = null);
+/// <summary>Estado do desligamento por temperatura para a interface (tópico "thermal").</summary>
+/// <param name="HotSince">Desde quando (ms) a temperatura está no limite ou acima; null se abaixo.</param>
+public sealed record ThermalState(bool Enabled, int Limit, int Seconds, long? HotSince, bool ShuttingDown, ThermalEvent? Last);
 public sealed record PushDevice(string Id, string Kind, string Name, string? Token, string? Endpoint, string? P256dh, string? Auth, string? Owner, long Created);
 public sealed record DeviceToken(string Id, string Name, string Hash, long Created);
 public sealed record TokenRequest(string? Password, string? Name);
@@ -141,6 +150,8 @@ public sealed record DeviceSummary(string Id, string Name, string Kind, long Cre
 [JsonSerializable(typeof(PushDevice[]))]
 [JsonSerializable(typeof(Bureau.Push.OutboxItem[]))]
 [JsonSerializable(typeof(OutboxEntry[]))]
+[JsonSerializable(typeof(ThermalEvent))]
+[JsonSerializable(typeof(ThermalState))]
 [JsonSerializable(typeof(DeviceToken[]))]
 [JsonSerializable(typeof(TokenRequest))]
 [JsonSerializable(typeof(TokenResponse))]

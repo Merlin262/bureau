@@ -28,6 +28,10 @@ export interface Me { authenticated: boolean; hostname?: string; version: string
 export interface AlertEvent { ts: number; kind: string; level: 'crit' | 'warn' | 'ok'; title: string; body: string; view: string }
 /** Alerta aguardando entrega na outbox do servidor (nextAttemptAt em ms). */
 export interface OutboxEntry { title: string; level: 'crit' | 'warn' | 'ok'; attempts: number; nextAttemptAt: number; failing: string[] }
+/** Último desligamento automático por temperatura (ts em ms). */
+export interface ThermalEvent { ts: number; tempC: number; limit: number; seconds: number; notified: boolean; error?: string }
+/** Desligamento por temperatura: hotSince (ms) = desde quando está no limite ou acima. */
+export interface ThermalState { enabled: boolean; limit: number; seconds: number; hotSince?: number; shuttingDown: boolean; last?: ThermalEvent }
 export interface DeviceSummary { id: string; name: string; kind: 'app' | 'fcm' | 'apns' | 'webpush'; created: number; current: boolean }
 export interface PushConfig { webPushKey: string; fcm: boolean; ntfy: boolean; deviceId?: string; apns: boolean }
 export interface UpdateStatus { current: string; latest?: string; status: 'atualizado' | 'atualizando' | 'erro' | 'nunca'; message?: string; checkedAt: number; auto: boolean; supported: boolean }

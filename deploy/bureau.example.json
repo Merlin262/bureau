@@ -7,6 +7,7 @@
   "Docker": { "Enabled": true, "Socket": "/var/run/docker.sock" },
   "PiHole": { "Enabled": true, "Url": "http://127.0.0.1", "Password": "sua-app-password-do-pihole" },
   "Alerts": { "Enabled": true, "DiskPercent": 90, "TempCelsius": 85, "BatteryCritical": 20 },
+  "ThermalShutdown": { "Enabled": true, "Celsius": 90, "Seconds": 30 },
   "Push": {
     "FcmServiceAccount": "/etc/bureau/firebase.json",
     "WebPushSubject": "mailto:voce@exemplo.com",

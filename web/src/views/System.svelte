@@ -19,6 +19,9 @@
 
   const h = $derived(store.host)
   const s = $derived(store.sys)
+  const th = $derived(store.thermal)
+  // Recalcula a cada amostra (1 s) do tópico "sys".
+  const hotFor = $derived(th?.hotSince && s ? Math.max(0, Math.round((Date.now() - th.hotSince) / 1000)) : null)
   let sound = $state(sfx.enabled)
 
   function toggleSound() {
@@ -430,6 +433,26 @@
     {:else}
       <p class="mono dim">DESATIVADO NA CONFIGURAÇÃO (AllowPower)</p>
     {/if}
+    {#if th}
+      <div class="thermal">
+        <div class="pref">
+          <div>
+            <div class="name">Desligamento por temperatura</div>
+            <div class="dim small">
+              {th.enabled ? `Desliga sozinho acima de ${th.limit} °C por ${th.seconds} s seguidos.` : 'Desativado na configuração (ThermalShutdown).'}
+            </div>
+          </div>
+          <span class="mono" class:red={th.shuttingDown || hotFor !== null} class:blink={th.shuttingDown} class:dim={!th.shuttingDown && hotFor === null}>
+            {th.shuttingDown ? 'DESLIGANDO' : hotFor !== null ? `ACIMA HÁ ${hotFor} s` : th.enabled ? 'ATIVO' : 'DESLIGADO'}
+          </span>
+        </div>
+        {#if th.last}
+          <p class="mono dim small last">
+            ÚLTIMO: {new Date(th.last.ts).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · {th.last.tempC.toFixed(0)} °C{#if th.last.error}<span class="red"> · FALHOU: {th.last.error}</span>{/if}
+          </p>
+        {/if}
+      </div>
+    {/if}
   </Panel>
 </div>
 
@@ -446,6 +469,9 @@
   .keys { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; }
   kbd { display: inline-block; min-width: 18px; padding: 0 4px; border: 1px solid var(--line-2); text-align: center; color: var(--fg); font-family: var(--mono); }
   .warn { margin-bottom: 12px; }
+  .thermal { margin-top: 14px; border-top: 1px solid var(--line); }
+  .thermal .pref { border-bottom: 0; }
+  .thermal .last { margin: 0; }
   .apt-stats { display: flex; gap: 28px; margin-bottom: 10px; }
   .mid { font-stretch: 70%; font-weight: 700; font-size: 34px; line-height: 1; }
   .link { color: var(--fg-dim); font-size: 10px; margin-top: 8px; }

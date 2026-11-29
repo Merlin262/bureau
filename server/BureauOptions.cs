@@ -15,6 +15,7 @@ public sealed class BureauOptions
     public DockerOptions Docker { get; set; } = new();
     public PiHoleOptions PiHole { get; set; } = new();
     public AlertOptions Alerts { get; set; } = new();
+    public ThermalShutdownOptions ThermalShutdown { get; set; } = new();
     public PushOptions Push { get; set; } = new();
     public HomeAssistantOptions HomeAssistant { get; set; } = new();
     public JellyfinOptions Jellyfin { get; set; } = new();
@@ -85,6 +86,21 @@ public sealed class AlertOptions
     public int DiskPercent { get; set; } = 90;
     public int TempCelsius { get; set; } = 85;
     public int BatteryCritical { get; set; } = 20;
+}
+
+/// <summary>
+/// Desliga o servidor sozinho se o processador passar do limite por tempo demais (proteção do hardware).
+/// Independe de AllowPower, que só vale para os botões da interface. Usa o mesmo polkit do install.sh.
+/// </summary>
+public sealed class ThermalShutdownOptions
+{
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Temperatura (°C) a partir da qual conta o tempo.</summary>
+    public int Celsius { get; set; } = 90;
+
+    /// <summary>Tempo contínuo no limite ou acima antes de desligar: um pico isolado não desliga a máquina.</summary>
+    public int Seconds { get; set; } = 30;
 }
 
 public sealed class PushOptions
