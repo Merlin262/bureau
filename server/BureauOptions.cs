@@ -19,6 +19,7 @@ public sealed class BureauOptions
     public PushOptions Push { get; set; } = new();
     public HomeAssistantOptions HomeAssistant { get; set; } = new();
     public JellyfinOptions Jellyfin { get; set; } = new();
+    public SaveVaultOptions SaveVault { get; set; } = new();
 
     /// <summary>Jobs de backup (serviços systemd, normalmente acionados por um .timer) a acompanhar.</summary>
     public BackupJob[] Backups { get; set; } = [];
@@ -66,6 +67,15 @@ public sealed class JellyfinOptions
     public string Url { get; set; } = "http://127.0.0.1:8096";
 
     /// <summary>Chave de API (Painel → Avançado → Chaves de API).</summary>
+    public string? ApiKey { get; set; }
+}
+
+public sealed class SaveVaultOptions
+{
+    public bool Enabled { get; set; }
+    public string Url { get; set; } = "http://127.0.0.1:5780";
+
+    /// <summary>Chave de API do SaveVault (SaveVault__ApiKey em /etc/savevault/savevault.env).</summary>
     public string? ApiKey { get; set; }
 }
 

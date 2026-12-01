@@ -17,6 +17,7 @@
   },
   "HomeAssistant": { "Enabled": true, "Url": "http://127.0.0.1:8123", "Token": "token-de-longa-duracao", "Entities": [] },
   "Jellyfin": { "Enabled": true, "Url": "http://127.0.0.1:8096", "ApiKey": "chave-de-api" },
+  "SaveVault": { "Enabled": true, "Url": "http://127.0.0.1:5780", "ApiKey": "chave-do-savevault" },
   "Backups": [ { "Name": "Fotos", "Unit": "restic-fotos.service", "MaxAgeHours": 26 } ],
   "SystemUpdates": true,
   "Terminal": { "Enabled": false, "User": "seu-usuario-linux", "Port": 22 },

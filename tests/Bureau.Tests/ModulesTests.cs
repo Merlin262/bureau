@@ -527,6 +527,94 @@ public class JellyfinTests
     }
 }
 
+public class SaveVaultTests
+{
+    const string Games = """
+        [
+          {"key":"a","name":"Hades II","snapshotCount":3,
+           "latest":{"id":"1","game":"Hades II","machine":"MERLINPC","createdAt":"2026-12-01T10:30:35.696+00:00","fileCount":3,"totalSize":1325000}},
+          {"key":"b","name":"Tyranny","snapshotCount":1,
+           "latest":{"id":"2","game":"Tyranny","machine":"NOTEBOOK","createdAt":"2026-11-20T08:00:00+00:00","fileCount":1,"totalSize":400000}},
+          {"key":"c","name":"Stardew Valley","snapshotCount":5,
+           "latest":{"id":"3","game":"Stardew Valley","machine":"MERLINPC","createdAt":"2026-12-01T11:00:00+00:00","fileCount":30,"totalSize":104700000}},
+          {"key":"d","name":"Sem versão","snapshotCount":0}
+        ]
+        """;
+
+    [Fact]
+    public async Task Totais_e_ultimos_backups()
+    {
+        await using var http = await FakeHttp.StartAsync();
+        http.Json("GET /api/stats", """{"games":3,"snapshots":9,"blobs":50,"storedBytes":2254000000,"logicalBytes":2684000000}""")
+            .Json("GET /api/games", Games);
+        using var fx = new Fx(o => { o.SaveVault.Enabled = true; o.SaveVault.Url = http.Url + "/"; o.SaveVault.ApiKey = " CHAVE "; });
+        var sv = new SaveVaultModule(fx.Hub, fx.Alerts, fx.Monitor, Fx.Log<SaveVaultModule>());
+        await sv.RefreshAsync(TestContext.Current.CancellationToken);
+
+        var s = fx.Hub.Require("savevault");
+        Assert.True(s.GetProperty("online").GetBoolean());
+        Assert.Equal((3, 9), (s.GetProperty("games").GetInt32(), s.GetProperty("snapshots").GetInt32()));
+        Assert.Equal(2254000000, s.GetProperty("storedBytes").GetInt64());
+        Assert.Equal(2684000000, s.GetProperty("logicalBytes").GetInt64());
+
+        // Mais recente primeiro; jogo sem versão vai para o fim.
+        var recent = s.GetProperty("recent");
+        Assert.Equal(["Stardew Valley", "Hades II", "Tyranny", "Sem versão"],
+            recent.EnumerateArray().Select(g => g.GetProperty("name").GetString()));
+        Assert.Equal(3, recent[1].GetProperty("versions").GetInt32());
+        Assert.Equal(1325000, recent[1].GetProperty("size").GetInt64());
+        Assert.Equal("MERLINPC", recent[1].GetProperty("machine").GetString());
+        Assert.Equal(DateTimeOffset.Parse("2026-12-01T10:30:35.696+00:00").ToUnixTimeSeconds(), recent[1].GetProperty("lastBackup").GetInt64());
+        Assert.Equal(0, recent[3].GetProperty("lastBackup").GetInt64());
+        Assert.All(http.Requests, r => Assert.Equal("CHAVE", r.Headers["X-Api-Key"]));
+
+        // Chave recusada: erro claro, e os últimos números continuam na tela.
+        http.Status("GET /api/stats", 401);
+        await sv.RefreshAsync(TestContext.Current.CancellationToken);
+        s = fx.Hub.Require("savevault");
+        Assert.False(s.GetProperty("online").GetBoolean());
+        Assert.Equal("Chave de API do SaveVault inválida", s.GetProperty("error").GetString());
+        Assert.Equal(9, s.GetProperty("snapshots").GetInt32());
+        Assert.Equal(4, s.GetProperty("recent").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Mostra_no_maximo_oito_jogos()
+    {
+        await using var http = await FakeHttp.StartAsync();
+        var games = string.Join(",", Enumerable.Range(1, 12).Select(i =>
+            "{\"key\":\"k" + i + "\",\"name\":\"Jogo " + i + "\",\"snapshotCount\":1," +
+            "\"latest\":{\"createdAt\":\"2026-12-" + i.ToString("00") + "T00:00:00+00:00\",\"totalSize\":" + i + "}}"));
+        http.Json("GET /api/stats", """{"games":12,"snapshots":12,"storedBytes":1,"logicalBytes":1}""").Json("GET /api/games", $"[{games}]");
+        using var fx = new Fx(o => { o.SaveVault.Enabled = true; o.SaveVault.Url = http.Url; o.SaveVault.ApiKey = "k"; });
+        await new SaveVaultModule(fx.Hub, fx.Alerts, fx.Monitor, Fx.Log<SaveVaultModule>()).RefreshAsync(TestContext.Current.CancellationToken);
+
+        var recent = fx.Hub.Require("savevault").GetProperty("recent");
+        Assert.Equal(8, recent.GetArrayLength());
+        Assert.Equal("Jogo 12", recent[0].GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task Fora_do_ar_sem_dados_anteriores()
+    {
+        using var fx = new Fx(o => { o.SaveVault.Enabled = true; o.SaveVault.Url = "http://127.0.0.1:1"; o.SaveVault.ApiKey = "k"; });
+        await new SaveVaultModule(fx.Hub, fx.Alerts, fx.Monitor, Fx.Log<SaveVaultModule>()).RefreshAsync(TestContext.Current.CancellationToken);
+        var s = fx.Hub.Require("savevault");
+        Assert.True(s.GetProperty("configured").GetBoolean());
+        Assert.False(s.GetProperty("online").GetBoolean());
+        Assert.Equal("Sem conexão com o serviço", s.GetProperty("error").GetString());
+        Assert.Equal(0, s.GetProperty("recent").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Desativado()
+    {
+        using var fx = new Fx();
+        await new SaveVaultModule(fx.Hub, fx.Alerts, fx.Monitor, Fx.Log<SaveVaultModule>()).RefreshAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(!OperatingSystem.IsLinux(), fx.Hub.Require("savevault").GetProperty("configured").GetBoolean());
+    }
+}
+
 public class TerminalTests
 {
     [Fact]
@@ -600,12 +688,13 @@ public class CollectorsTests
             new BackupsModule(fx.Hub, fx.Alerts, fx.Monitor),
             new HomeAssistantModule(fx.Hub, fx.Alerts, fx.Monitor, Fx.Log<HomeAssistantModule>()),
             new JellyfinModule(fx.Hub, fx.Alerts, fx.Monitor, Fx.Log<JellyfinModule>()),
+            new SaveVaultModule(fx.Hub, fx.Alerts, fx.Monitor, Fx.Log<SaveVaultModule>()),
             new MonitorsModule(fx.Hub, fx.Alerts, fx.Opt),
             new DeviceBlocks(fx.Hub, fx.PiHole, fx.Opt),
             Fx.Log<Collectors>());
 
         await collectors.StartAsync(TestContext.Current.CancellationToken);
-        string[] topics = ["services", "containers", "pihole", "network", "apt", "backups", "homeassistant", "jellyfin", "blocks"];
+        string[] topics = ["services", "containers", "pihole", "network", "apt", "backups", "homeassistant", "jellyfin", "savevault", "blocks"];
         for (var i = 0; i < 100 && topics.Any(t => fx.Hub.Last(t) is null); i++) await Task.Delay(100, TestContext.Current.CancellationToken);
         using (fx.Hub.Subscribe()) await Task.Delay(100, TestContext.Current.CancellationToken); // cliente novo acorda os coletores
         await collectors.StopAsync(TestContext.Current.CancellationToken);

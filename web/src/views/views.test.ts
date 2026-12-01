@@ -321,7 +321,7 @@ describe('Apps', () => {
   it('Home Assistant e Jellyfin em todos os estados', async () => {
     http.on('POST /api/homeassistant/toggle', { ok: true })
     const { container } = render(Apps)
-    expect(container.textContent!.match(/Estabelecendo contato…/g)).toHaveLength(2)
+    expect(container.textContent!.match(/Estabelecendo contato…/g)).toHaveLength(3)
 
     store.homeassistant = { configured: false, online: false, total: 0, unavailable: 0, domains: [], entities: [] }
     store.jellyfin = { configured: false, online: false, library: [], sessions: [] }
@@ -369,6 +369,46 @@ describe('Apps', () => {
     await flush()
     expect(container.textContent).toContain('Nenhuma luz ou interruptor')
     expect(container.textContent).toContain('Ninguém assistindo.')
+  })
+})
+
+describe('SaveVault', () => {
+  it('não configurado, online, fora do ar e vazio', async () => {
+    const { container } = render(Apps)
+    store.savevault = { configured: false, online: false, games: 0, snapshots: 0, storedBytes: 0, logicalBytes: 0, recent: [] }
+    await flush()
+    expect(container.textContent).toContain('"SaveVault"')
+    expect(container.textContent).toContain('sudo grep ApiKey /etc/savevault/savevault.env')
+
+    const now = Math.floor(Date.now() / 1000)
+    store.savevault = {
+      configured: true, online: true, games: 33, snapshots: 40, storedBytes: 2 * 2 ** 30, logicalBytes: 4 * 2 ** 30,
+      recent: [
+        { name: 'Hades II', versions: 3, size: 1_300_000, lastBackup: now - 600, machine: 'MERLINPC' },
+        { name: 'Tyranny', versions: 1, size: 400_000, lastBackup: now - 2 * 86_400 },
+      ],
+    }
+    await flush()
+    const text = container.textContent!
+    expect(text).toContain('saves de jogos')
+    expect(text).toContain('33')
+    expect(text).toContain('50%') // 2 GB de 4 GB originais
+    expect(text).toContain('ÚLTIMOS BACKUPS · 2')
+    expect(text).toContain('MERLINPC · 3 versões')
+    expect(text).toContain('— · 1 versão')
+    expect(text).toContain('há 10m')
+    expect(text).toContain('há 2d 0h')
+
+    // Fora do ar: mostra o erro e mantém os últimos números (esmaecidos).
+    store.savevault = { ...store.savevault, online: false, error: 'Chave de API do SaveVault inválida' }
+    await flush()
+    expect(container.textContent).toContain('Chave de API do SaveVault inválida')
+    expect(container.querySelector('.stats.stale')).not.toBeNull()
+
+    store.savevault = { configured: true, online: true, games: 0, snapshots: 0, storedBytes: 0, logicalBytes: 0, recent: [] }
+    await flush()
+    expect(container.textContent).toContain('Nenhum save enviado ainda.')
+    expect(container.textContent).toContain('0%')
   })
 })
 

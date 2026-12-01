@@ -179,3 +179,75 @@ public sealed class JellyfinModule(EventHub hub, AlertEngine alerts, IOptionsMon
     static string Num(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.TryGetInt32(out var n) ? n.ToString("00") : "?";
 }
+
+/// <summary>SaveVault (chave de API): espaço ocupado e os últimos backups de saves de jogos.</summary>
+public sealed class SaveVaultModule(EventHub hub, AlertEngine alerts, IOptionsMonitor<BureauOptions> opts, ILogger<SaveVaultModule> log)
+{
+    const int RecentCount = 8;
+    readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(10) };
+    SvState? _last;
+
+    SaveVaultOptions O => opts.CurrentValue.SaveVault;
+
+    public async Task RefreshAsync(CancellationToken ct = default)
+    {
+        SvState state;
+        if (!O.Enabled) state = OperatingSystem.IsLinux() ? new(false, false, null, 0, 0, 0, 0, []) : DevFakes.SaveVault();
+        else
+        {
+            try
+            {
+                using var stats = await GetAsync("/api/stats", ct);
+                using var games = await GetAsync("/api/games", ct);
+                var s = stats.RootElement;
+
+                var recent = games.RootElement.EnumerateArray()
+                    .Select(g =>
+                    {
+                        var latest = g.TryGetProperty("latest", out var l) && l.ValueKind == JsonValueKind.Object ? l : default;
+                        var created = latest.ValueKind == JsonValueKind.Object && latest.TryGetProperty("createdAt", out var c)
+                            && c.TryGetDateTimeOffset(out var at) ? at.ToUnixTimeSeconds() : 0;
+                        return new SvGame(
+                            HomeAssistantModule.Str(g, "name") ?? "?",
+                            Int(g, "snapshotCount"),
+                            latest.ValueKind == JsonValueKind.Object ? Long(latest, "totalSize") : 0,
+                            created,
+                            latest.ValueKind == JsonValueKind.Object ? HomeAssistantModule.Str(latest, "machine") : null);
+                    })
+                    .OrderByDescending(g => g.LastBackup)
+                    .Take(RecentCount)
+                    .ToArray();
+
+                state = new SvState(true, true, null, Int(s, "games"), Int(s, "snapshots"),
+                    Long(s, "storedBytes"), Long(s, "logicalBytes"), recent);
+            }
+            catch (Exception e) when (!ct.IsCancellationRequested)
+            {
+                log.LogDebug(e, "SaveVault indisponível");
+                // Mantém os últimos números para a tela não "zerar" durante uma queda.
+                state = _last is { } l
+                    ? l with { Online = false, Error = HomeAssistantModule.Friendly(e) }
+                    : new SvState(true, false, HomeAssistantModule.Friendly(e), 0, 0, 0, 0, []);
+            }
+        }
+        _last = state;
+        hub.Publish("savevault", state, AppJson.Default.SvState);
+        alerts.OnOnline("savevault", "SaveVault", state.Configured, state.Online, "apps");
+    }
+
+    async Task<JsonDocument> GetAsync(string path, CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, O.Url.TrimEnd('/') + path);
+        req.Headers.TryAddWithoutValidation("X-Api-Key", O.ApiKey?.Trim());
+        using var res = await _http.SendAsync(req, ct);
+        if (res.StatusCode == System.Net.HttpStatusCode.Unauthorized) throw new InvalidOperationException("Chave de API do SaveVault inválida");
+        res.EnsureSuccessStatusCode();
+        return JsonDocument.Parse(await res.Content.ReadAsByteArrayAsync(ct));
+    }
+
+    static int Int(JsonElement e, string name) =>
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.TryGetInt32(out var n) ? n : 0;
+
+    static long Long(JsonElement e, string name) =>
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.TryGetInt64(out var n) ? n : 0;
+}

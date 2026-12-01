@@ -120,6 +120,7 @@ builder.Services.AddSingleton<AptModule>();
 builder.Services.AddSingleton<BackupsModule>();
 builder.Services.AddSingleton<HomeAssistantModule>();
 builder.Services.AddSingleton<JellyfinModule>();
+builder.Services.AddSingleton<SaveVaultModule>();
 builder.Services.AddSingleton(new MetricsStore(opts.DataDir));
 builder.Services.AddHostedService<SystemMonitor>();
 builder.Services.AddHostedService<Collectors>();

@@ -1,4 +1,4 @@
-import type { AlertEvent, AptState, BackupInfo, BlockState, HaState, JfState, MonitorState, OutboxEntry, ContainersState, DeviceInfo, History, HostInfo, Me, OkResponse, PiHoleState, ServiceInfo, SystemSnapshot, ThermalState, WolTarget } from './types'
+import type { AlertEvent, AptState, BackupInfo, BlockState, HaState, JfState, SvState, MonitorState, OutboxEntry, ContainersState, DeviceInfo, History, HostInfo, Me, OkResponse, PiHoleState, ServiceInfo, SystemSnapshot, ThermalState, WolTarget } from './types'
 import { sfx } from './sfx'
 import { openStream } from './sse'
 import { conn, isNative, tap } from './platform'
@@ -28,6 +28,7 @@ class Store {
   backups = $state.raw<BackupInfo[] | null>(null)
   homeassistant = $state.raw<HaState | null>(null)
   jellyfin = $state.raw<JfState | null>(null)
+  savevault = $state.raw<SvState | null>(null)
   monitors = $state.raw<MonitorState[] | null>(null)
   blocks = $state.raw<BlockState[]>([])
   wol = $state.raw<WolTarget[]>([])
@@ -80,6 +81,7 @@ const handlers: Record<string, (v: never) => void> = {
   backups: (v: BackupInfo[]) => (store.backups = v),
   homeassistant: (v: HaState) => (store.homeassistant = v),
   jellyfin: (v: JfState) => (store.jellyfin = v),
+  savevault: (v: SvState) => (store.savevault = v),
   monitors: (v: MonitorState[]) => (store.monitors = v),
   blocks: (v: BlockState[]) => (store.blocks = v),
   wol: (v: WolTarget[]) => (store.wol = v),

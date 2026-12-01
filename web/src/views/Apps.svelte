@@ -5,11 +5,14 @@
   import Meter from '../components/Meter.svelte'
   import { store, act } from '../lib/store.svelte'
   import { api } from '../lib/api'
-  import { int } from '../lib/format'
+  import { bytes, int, since } from '../lib/format'
   import type { HaEntity } from '../lib/types'
 
   const ha = $derived(store.homeassistant)
   const jf = $derived(store.jellyfin)
+  const sv = $derived(store.savevault)
+  /** Quanto a deduplicação e a compressão economizam em relação ao tamanho original dos saves. */
+  const saved = $derived(sv && sv.logicalBytes > 0 ? Math.max(0, Math.round(100 * (1 - sv.storedBytes / sv.logicalBytes))) : 0)
 
   const TOGGLE = new Set(['light', 'switch', 'fan', 'input_boolean', 'automation', 'siren'])
   const DOMAIN: Record<string, string> = {
@@ -105,6 +108,42 @@
       {/each}
     {/if}
   </Panel>
+
+  <!-- ── SaveVault ────────────────────────────────── -->
+  <Panel label="SAVEVAULT" alert={!!sv?.configured && !sv.online}>
+    {#snippet aside()}
+      {#if sv?.online}<span class="mono dim">saves de jogos</span>{/if}
+    {/snippet}
+    {#if !sv}
+      <p class="empty">Estabelecendo contato…</p>
+    {:else if !sv.configured}
+      <p class="dim">Não configurado. Em <code>/etc/bureau/bureau.json</code>:</p>
+      <pre class="cfg">"SaveVault": {'{'} "Enabled": true, "Url": "http://127.0.0.1:5780", "ApiKey": "…" {'}'}</pre>
+      <p class="dim small">Chave: <code>sudo grep ApiKey /etc/savevault/savevault.env</code> no servidor.</p>
+    {:else}
+      {#if !sv.online}<p class="mono red">▲ {sv.error ?? 'Sem resposta'}</p>{/if}
+      {#if sv.online || sv.snapshots > 0}
+        <div class="stats" class:stale={!sv.online}>
+          <div><div class="mid num">{int(sv.games)}</div><span class="mono dim">JOGOS</span></div>
+          <div><div class="mid num">{int(sv.snapshots)}</div><span class="mono dim">VERSÕES</span></div>
+          <div><div class="mid num">{bytes(sv.storedBytes)}</div><span class="mono dim">NO DISCO</span></div>
+          <div><div class="mid num">{saved}%</div><span class="mono dim">ECONOMIA</span></div>
+        </div>
+        <div class="mono dim sect">ÚLTIMOS BACKUPS · {sv.recent.length}</div>
+        {#each sv.recent as g (g.name)}
+          <div class="ent sv">
+            <div class="info">
+              <div class="name">{g.name}</div>
+              <div class="sub">{g.machine ?? '—'} · {g.versions} {g.versions === 1 ? 'versão' : 'versões'} · {bytes(g.size)}</div>
+            </div>
+            <span class="mono st dim">há {since(g.lastBackup)}</span>
+          </div>
+        {:else}
+          <p class="empty">Nenhum save enviado ainda.</p>
+        {/each}
+      {/if}
+    {/if}
+  </Panel>
 </div>
 
 <style>
@@ -121,6 +160,8 @@
   .sub { font-family: var(--mono); font-size: 10.5px; color: var(--fg-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .st { font-size: 11px; white-space: nowrap; }
   .sect { margin: 6px 0 8px; }
+  .ent.sv { grid-template-columns: minmax(0, 1fr) auto; }
+  .stale { opacity: 0.55; }
   .play { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
   .play-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
   .play-head .mono { font-size: 10px; white-space: nowrap; }
@@ -131,5 +172,6 @@
     .cols { grid-template-columns: 1fr; }
     .ent { grid-template-columns: 10px minmax(0, 1fr) auto; }
     .ent .st { display: none; }
+    .ent.sv .st { display: inline; }
   }
 </style>
