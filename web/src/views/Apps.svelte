@@ -11,6 +11,15 @@
   const ha = $derived(store.homeassistant)
   const jf = $derived(store.jellyfin)
   const sv = $derived(store.savevault)
+
+  /** Trecho do bureau.json em várias linhas: legível no celular e sem rolagem horizontal. */
+  const snippet = (name: string, fields: [string, string | boolean][]) =>
+    [`"${name}": {`, fields.map(([k, v]) => `  "${k}": ${typeof v === 'string' ? `"${v}"` : v}`).join(',\n'), '}'].join('\n')
+  const CFG = {
+    ha: snippet('HomeAssistant', [['Enabled', true], ['Url', 'http://127.0.0.1:8123'], ['Token', '…']]),
+    jf: snippet('Jellyfin', [['Enabled', true], ['Url', 'http://127.0.0.1:8096'], ['ApiKey', '…']]),
+    sv: snippet('SaveVault', [['Enabled', true], ['Url', 'http://127.0.0.1:5780'], ['ApiKey', '…']]),
+  }
   /** Quanto a deduplicação e a compressão economizam em relação ao tamanho original dos saves. */
   const saved = $derived(sv && sv.logicalBytes > 0 ? Math.max(0, Math.round(100 * (1 - sv.storedBytes / sv.logicalBytes))) : 0)
 
@@ -43,7 +52,7 @@
       <p class="empty">Estabelecendo contato…</p>
     {:else if !ha.configured}
       <p class="dim">Não configurado. Em <code>/etc/bureau/bureau.json</code>:</p>
-      <pre class="cfg">"HomeAssistant": {'{'} "Enabled": true, "Url": "http://127.0.0.1:8123", "Token": "…" {'}'}</pre>
+      <pre class="cfg">{CFG.ha}</pre>
       <p class="dim small">Token: Home Assistant → seu perfil → Segurança → Tokens de acesso de longa duração.</p>
     {:else if !ha.online}
       <p class="mono red">▲ {ha.error ?? 'Sem resposta'}</p>
@@ -83,7 +92,7 @@
       <p class="empty">Estabelecendo contato…</p>
     {:else if !jf.configured}
       <p class="dim">Não configurado. Em <code>/etc/bureau/bureau.json</code>:</p>
-      <pre class="cfg">"Jellyfin": {'{'} "Enabled": true, "Url": "http://127.0.0.1:8096", "ApiKey": "…" {'}'}</pre>
+      <pre class="cfg">{CFG.jf}</pre>
       <p class="dim small">Chave: Jellyfin → Painel → Avançado → Chaves de API → +.</p>
     {:else if !jf.online}
       <p class="mono red">▲ {jf.error ?? 'Sem resposta'}</p>
@@ -118,7 +127,7 @@
       <p class="empty">Estabelecendo contato…</p>
     {:else if !sv.configured}
       <p class="dim">Não configurado. Em <code>/etc/bureau/bureau.json</code>:</p>
-      <pre class="cfg">"SaveVault": {'{'} "Enabled": true, "Url": "http://127.0.0.1:5780", "ApiKey": "…" {'}'}</pre>
+      <pre class="cfg">{CFG.sv}</pre>
       <p class="dim small">Chave: <code>sudo grep ApiKey /etc/savevault/savevault.env</code> no servidor.</p>
     {:else}
       {#if !sv.online}<p class="mono red">▲ {sv.error ?? 'Sem resposta'}</p>{/if}
@@ -165,7 +174,7 @@
   .play { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
   .play-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
   .play-head .mono { font-size: 10px; white-space: nowrap; }
-  .cfg { margin: 10px 0; padding: 10px; background: #060607; font-family: var(--mono); font-size: 12px; overflow: auto; }
+  .cfg { margin: 10px 0; padding: 10px 12px; background: #060607; font-family: var(--mono); font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
   code { font-family: var(--mono); font-size: 12px; }
   .small { font-size: 13px; }
   @media (max-width: 560px) {

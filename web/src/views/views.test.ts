@@ -379,6 +379,10 @@ describe('SaveVault', () => {
     await flush()
     expect(container.textContent).toContain('"SaveVault"')
     expect(container.textContent).toContain('sudo grep ApiKey /etc/savevault/savevault.env')
+    // Trecho em várias linhas (sem rolagem horizontal), com JSON válido dentro das chaves.
+    const cfg = [...container.querySelectorAll('pre.cfg')].map((p) => p.textContent!).find((t) => t.startsWith('"SaveVault"'))!
+    expect(cfg.split('\n')).toEqual(['"SaveVault": {', '  "Enabled": true,', '  "Url": "http://127.0.0.1:5780",', '  "ApiKey": "…"', '}'])
+    expect(JSON.parse(`{${cfg}}`).SaveVault.Enabled).toBe(true)
 
     const now = Math.floor(Date.now() / 1000)
     store.savevault = {
