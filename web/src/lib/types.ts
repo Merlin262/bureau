@@ -42,6 +42,8 @@ export interface HaEntity { id: string; name: string; domain: string; state: str
 export interface HaState { configured: boolean; online: boolean; error?: string; version?: string; location?: string; total: number; unavailable: number; domains: NamedCount[]; entities: HaEntity[] }
 export interface JfSession { user: string; title: string; client?: string; device?: string; paused: boolean; progress: number; transcoding: boolean }
 export interface JfState { configured: boolean; online: boolean; error?: string; name?: string; version?: string; library: NamedCount[]; sessions: JfSession[] }
+export interface SvGame { name: string; versions: number; size: number; lastBackup: number; machine?: string }
+export interface SvState { configured: boolean; online: boolean; error?: string; games: number; snapshots: number; storedBytes: number; logicalBytes: number; recent: SvGame[] }
 export interface MetricsSeries { range: string; step: number; t: number[]; cpu: (number | null)[]; mem: (number | null)[]; temp: (number | null)[]; rx: (number | null)[]; tx: (number | null)[]; battery: (number | null)[] }
 export interface MonitorDef { id: string; name: string; target: string }
 export interface MonitorState { id: string; name: string; target: string; up: boolean; latencyMs?: number; error?: string; uptime24h: number; since: number; recent: number[]; builtin: boolean }

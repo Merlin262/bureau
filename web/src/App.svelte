@@ -60,7 +60,7 @@
   const badges = $derived<Partial<Record<ViewId, string>>>({
     servicos: store.services?.some((s) => s.active === 'failed') ? '!' : undefined,
     pihole: store.pihole?.configured && (!store.pihole.online || !store.pihole.blocking) ? '!' : undefined,
-    apps: (store.homeassistant?.configured && !store.homeassistant.online) || (store.jellyfin?.configured && !store.jellyfin.online) ? '!' : undefined,
+    apps: [store.homeassistant, store.jellyfin, store.savevault].some((s) => s?.configured && !s.online) ? '!' : undefined,
     sistema: store.backups?.some((b) => b.status === 'failed' || b.status === 'stale') || store.apt?.rebootRequired ? '!' : undefined,
   })
 

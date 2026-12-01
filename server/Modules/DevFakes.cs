@@ -122,6 +122,18 @@ public static class DevFakes
             new("convidado", "Arrival", "Jellyfin Web", "Chrome", true, 81.2, true),
         ]);
 
+    public static SvState SaveVault()
+    {
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        return new(true, true, null, 33, 41, 2_254_000_000, 2_684_000_000,
+        [
+            new("Hades II", 3, 1_325_000, now - 600, "MERLINPC"),
+            new("Stardew Valley", 5, 104_700_000, now - 5_400, "MERLINPC"),
+            new("Cyberpunk 2077", 2, 297_500_000, now - 86_400, "MERLINPC"),
+            new("Minecraft: Java Edition", 4, 25_400_000, now - 3 * 86_400, "NOTEBOOK"),
+        ]);
+    }
+
     public static DnsQuery[] Queries(int count = 60, long span = 0)
     {
         string[] domains = ["www.google.com", "graph.facebook.com", "api.spotify.com", "ads.youtube.com", "telemetry.microsoft.com",

@@ -238,7 +238,7 @@ public sealed class NetworkModule
 /// </summary>
 public sealed class Collectors(EventHub hub, ServicesModule services, DockerModule docker,
     PiHoleModule pihole, NetworkModule network, AptModule apt, BackupsModule backups,
-    HomeAssistantModule ha, JellyfinModule jellyfin, MonitorsModule monitors, DeviceBlocks blocks, ILogger<Collectors> log) : BackgroundService
+    HomeAssistantModule ha, JellyfinModule jellyfin, SaveVaultModule savevault, MonitorsModule monitors, DeviceBlocks blocks, ILogger<Collectors> log) : BackgroundService
 {
     protected override Task ExecuteAsync(CancellationToken ct) => Task.WhenAll(
         Loop("services", services.RefreshAsync, 4, 15, ct),
@@ -249,6 +249,7 @@ public sealed class Collectors(EventHub hub, ServicesModule services, DockerModu
         Loop("backups", backups.RefreshAsync, 15, 120, ct),
         Loop("homeassistant", ha.RefreshAsync, 5, 60, ct),
         Loop("jellyfin", jellyfin.RefreshAsync, 5, 60, ct),
+        Loop("savevault", savevault.RefreshAsync, 15, 120, ct),
         Loop("monitors", monitors.RunAsync, 60, 60, ct),
         Loop("blocks", blocks.ApplyAsync, 30, 30, ct));
 

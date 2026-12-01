@@ -289,8 +289,8 @@ describe('store', () => {
     send('sys', sys({ cpu: 44, memTotal: 0 }))
     send('host', host())
     send('services', [{ unit: 'a' }, { unit: 'a' }, { unit: 'b' }])
-    for (const t of ['containers', 'pihole', 'network', 'apt', 'backups', 'homeassistant', 'jellyfin', 'monitors', 'blocks', 'wol'])
-      send(t, t === 'containers' || t === 'pihole' || t === 'apt' || t === 'homeassistant' || t === 'jellyfin' ? { x: t } : [t])
+    for (const t of ['containers', 'pihole', 'network', 'apt', 'backups', 'homeassistant', 'jellyfin', 'savevault', 'monitors', 'blocks', 'wol'])
+      send(t, ['containers', 'pihole', 'apt', 'homeassistant', 'jellyfin', 'savevault'].includes(t) ? { x: t } : [t])
     send('alerts', [{ ts: 5, title: 'velho', body: '', level: 'crit' }])
     send('alerts', [{ ts: 9, title: 'novo', body: 'b', level: 'ok' }, { ts: 8, title: 'outro', body: 'c', level: 'crit' }, { ts: 5, title: 'velho', body: '', level: 'crit' }])
     send('desconhecido', {})
@@ -301,6 +301,7 @@ describe('store', () => {
     expect(store.hist.mem).toEqual([2, 0])
     expect(store.services!.map((s) => s.unit)).toEqual(['a', 'b'])
     expect(store.wol).toEqual(['wol'])
+    expect(store.savevault).toEqual({ x: 'savevault' })
     expect(store.alerts).toHaveLength(3)
     expect(store.toasts.map((t) => t.text)).toEqual(['outro — c', 'novo — b']) // só os alertas novos viram aviso
 

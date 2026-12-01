@@ -36,7 +36,7 @@ nativo de baixo consumo de memória e a interface recebe o estado em tempo real,
 | **Contêineres** | Docker via socket: estado, portas, iniciar/parar/reiniciar e logs. |
 | **Pi-hole** | Estatísticas do Pi-hole v6, pausa temporária do bloqueio, consultas DNS ao vivo, bloquear ou liberar domínios e bloqueio de provedores de DNS seguro (DoH/DoT). |
 | **Rede** | Monitor de sites e portas (latência e disponibilidade em 24 h, alerta de queda da internet); aparelhos com fabricante pelo MAC, apelidos e aviso de aparelho novo; o que cada aparelho acessa (ao vivo e nas últimas 24 h, por hora e por categoria); bloqueio de internet por aparelho e horário; Wake-on-LAN com endereços salvos e desligamento/reinício remoto de PCs Windows. |
-| **Apps** | Integração com Home Assistant (resumo e acionamento de luzes e interruptores) e Jellyfin (biblioteca e sessões em andamento). |
+| **Apps** | Integração com Home Assistant (resumo e acionamento de luzes e interruptores) e Jellyfin (biblioteca e sessões em andamento) e [SaveVault](https://github.com/Merlin262/savevault) (saves de jogos: espaço ocupado, economia e últimos backups). |
 | **Sistema** | Discos, atualizações de pacotes (apt), jobs de backup, atualização automática do próprio BUREAU, terminal SSH no navegador, registro de acessos, backup e restauração da configuração, aparelhos conectados e energia (reinício, desligamento e desligamento automático por temperatura). |
 | **Alertas** | Push quando um serviço ou contêiner cai, falta energia, o disco enche, a temperatura sobe, uma integração para de responder, um backup falha ou atrasa, há atualizações de segurança ou alguém acessa o painel de um IP desconhecido. A entrega é durável, com nova tentativa em caso de falha. |
 
@@ -54,7 +54,7 @@ Detalhes em [docs/app-mobile.md](docs/app-mobile.md).
  │                                             │       ┌──────────────┐
  │  coletores ─► barramento de eventos ─► SSE ─┼──────►│  Svelte 5    │
  │   /proc, /sys · systemd · Docker            │◄──────┤  (estado em  │
- │   Pi-hole · Home Assistant · Jellyfin       │  REST │  tempo real) │
+ │   Pi-hole · Home Assistant · Jellyfin · SV  │  REST │  tempo real) │
  │                                             │       └──────────────┘
  │  alertas ─► outbox ─► FCM · APNs · Web Push · ntfy
  └─────────────────────────────────────────────┘
@@ -132,6 +132,7 @@ Arquivo `/etc/bureau/bureau.json` — exemplo completo em [`deploy/bureau.exampl
 | `Push.Apns.*` | — | Push nativo no iPhone (chave `.p8`). |
 | `HomeAssistant.Enabled` / `Url` / `Token` / `Entities` | `false` / `http://127.0.0.1:8123` / — / `[]` | Token de longa duração; `Entities` escolhe o que exibir. |
 | `Jellyfin.Enabled` / `Url` / `ApiKey` | `false` / `http://127.0.0.1:8096` / — | Chave de API do Jellyfin. |
+| `SaveVault.Enabled` / `Url` / `ApiKey` | `false` / `http://127.0.0.1:5780` / — | Chave do SaveVault (`SaveVault__ApiKey` em `/etc/savevault/savevault.env`). |
 | `Backups` | `[]` | Lista de `{ "Name", "Unit", "MaxAgeHours" }` com os serviços systemd de backup. |
 | `Terminal.Enabled` / `User` / `Port` | `false` / — / `22` | Terminal no navegador via SSH local (pede a senha do Linux). |
 | `SystemUpdates` | `true` | Exibe e aplica atualizações de pacotes (apt). |
@@ -187,7 +188,7 @@ cd web && npm test                         # interface: Vitest + Testing Library
 ```
 
 - **Servidor:** módulos, alertas, push e a API completa em memória (`WebApplicationFactory`). Integrações externas
-  (Pi-hole, Home Assistant, Jellyfin, Firebase, APNs, ntfy) são testadas contra servidores HTTP locais simulados.
+  (Pi-hole, Home Assistant, Jellyfin, SaveVault, Firebase, APNs, ntfy) são testadas contra servidores HTTP locais simulados.
 - **Interface:** bibliotecas, stream em tempo real, caminhos do app nativo (Capacitor simulado), componentes e telas.
 - **Cobertura:** `npm run test:coverage` na interface; no servidor,
   `dotnet test --project tests/Bureau.Tests --coverage --coverage-output-format cobertura --coverage-settings tests/Bureau.Tests/coverage.settings.xml`.
@@ -223,7 +224,7 @@ docs/                      App móvel, observabilidade e dashboard do Grafana
 ## Roteiro
 
 - [x] App Android e iOS com push nativo
-- [x] Integrações: Home Assistant, Jellyfin, backups e apt
+- [x] Integrações: Home Assistant, Jellyfin, SaveVault, backups e apt
 - [x] Histórico de métricas persistido (90 dias)
 - [x] Monitor de disponibilidade, visibilidade de DNS por aparelho e bloqueio por horário
 - [x] Wake-on-LAN com desligamento remoto

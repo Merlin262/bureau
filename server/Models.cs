@@ -67,6 +67,10 @@ public sealed record HaState(bool Configured, bool Online, string? Error, string
 public sealed record JfSession(string User, string Title, string? Client, string? Device, bool Paused, double Progress, bool Transcoding);
 public sealed record JfState(bool Configured, bool Online, string? Error, string? Name, string? Version,
     NamedCount[] Library, JfSession[] Sessions);
+/// <summary>Backup de saves de jogos (SaveVault): totais do servidor e os jogos salvos mais recentemente.</summary>
+public sealed record SvGame(string Name, int Versions, long Size, long LastBackup, string? Machine);
+public sealed record SvState(bool Configured, bool Online, string? Error, int Games, int Snapshots,
+    long StoredBytes, long LogicalBytes, SvGame[] Recent);
 public sealed record EntityRequest(string EntityId);
 public sealed record DnsQuery(long Ts, string Domain, string Type, string Client, string? ClientName, string Status, bool Blocked);
 public sealed record DomainRequest(string Domain, string List);
@@ -114,6 +118,7 @@ public sealed record DeviceSummary(string Id, string Name, string Kind, long Cre
 [JsonSerializable(typeof(BackupInfo[]))]
 [JsonSerializable(typeof(HaState))]
 [JsonSerializable(typeof(JfState))]
+[JsonSerializable(typeof(SvState))]
 [JsonSerializable(typeof(EntityRequest))]
 [JsonSerializable(typeof(AccessEntry[]))]
 [JsonSerializable(typeof(MonitorDef[]))]
